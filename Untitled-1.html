@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recorre Argentina: Pixel Art V3</title>
+    <!-- Carga de Tailwind CSS para el estilo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Pixel Art/Game Feel -->
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <!-- Carga de iconos Phosphor -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        /* ------------------------------------------- */
+        /* PIXEL ART STYLING & BASE LAYOUT (16:9) */
+        /* Se ajusta la paleta de colores según el PDF cargado */
+        /* ------------------------------------------- */
+        :root {
+            /* Paleta basada en el PDF */
+            --main-bg-color: #f7e2a9; /* Amarillo claro/arena */
+            --primary-color: #0b6623; /* Verde oscuro (Dominante) */
+            --secondary-color: #ff9900; /* Naranja/Amarillo (Acento) */
+            --tertiary-color: #007bff; /* Azul (Acento 2) */
+            --danger-color: #cc0000;
+            --btn-shadow-color: #043e0b; /* Sombra más oscura para el verde primario */
+            --pixel-font: 'VT323', monospace;
+            /* **CORRECCIÓN 1: Reducción del tamaño de fuente base para mejor escalado** */
+            --base-font-size: 20px; 
+        }
+
+        body {
+            font-family: var(--pixel-font);
+            background-color: #333;
+            color: var(--primary-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            font-size: var(--base-font-size);
+        }
+
+        /* Contenedor principal 16:9 centrado y escalado */
+        .app-container {
+            width: 100%;
+            max-width: 90vw; 
+            max-height: 90vh; 
+            aspect-ratio: 16 / 9;
+            background-color: var(--main-bg-color);
+            border: 8px solid var(--primary-color);
+            box-shadow: 0 0 0 8px var(--secondary-color), 0 0 0 16px #444; 
+            position: relative;
+            /* Permitir scroll si el contenido es demasiado grande (solo como fallback) */
+            overflow: auto; 
+            text-shadow: 2px 2px #00000040;
+            image-rendering: pixelated;
+        }
+        
+        /* Contenedor interno para padding */
+        .game-screen {
+            padding: 1.5rem; /* Ligeramente menos padding para ganar espacio */
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Botones generales (Pixel Art) - Usando nueva paleta */
+        .pixel-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: 4px solid var(--btn-shadow-color);
+            box-shadow: 4px 4px 0 0 var(--btn-shadow-color);
+            transition: all 0.1s;
+            line-height: 1.2; /* Ajustar line-height para opciones de texto largo */
+            font-size: 1.5rem; /* Ajuste del tamaño de fuente del botón */
+        }
+        .pixel-btn:hover {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0 0 var(--btn-shadow-color);
+            background-color: #148030;
+        }
+        .pixel-btn:active {
+            transform: translate(4px, 4px);
+            box-shadow: none;
+        }
+        .pixel-btn:disabled {
+            background-color: #808080;
+            border-color: #555;
+            box-shadow: 4px 4px 0 0 #555;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        /* Botón de acento (Mapa/Álbum) */
+        .pixel-btn-accent {
+            background-color: var(--secondary-color);
+            border-color: #b36b00;
+            box-shadow: 4px 4px 0 0 #b36b00;
+            color: var(--primary-color);
+        }
+        .pixel-btn-accent:hover {
+            background-color: #ffb74d;
+            box-shadow: 2px 2px 0 0 #b36b00;
+        }
+        
+        /* Vidas Pixel Art */
+        .pixel-heart {
+            width: 28px; /* Ligeramente más pequeños */
+            height: 28px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="%23cc0000" d="M8 1.4c-2.4 0-4.4 2-4.4 4.4 0 2.2 1.9 4.2 4.4 6.6 2.5-2.4 4.4-4.4 4.4-6.6 0-2.4-2-4.4-4.4-4.4z"/></svg>');
+            background-size: cover;
+            image-rendering: pixelated;
+        }
+        .pixel-heart.lost {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="%23808080" d="M8 1.4c-2.4 0-4.4 2-4.4 4.4 0 2.2 1.9 4.2 4.4 6.6 2.5-2.4 4.4-4.4 4.4-6.6 0-2.4-2-4.4-4.4-4.4z"/></svg>');
+        }
+
+        /* Estilos de respuesta */
+        .correct {
+            background-color: #008000 !important;
+            color: white !important;
+            border-color: #004d00 !important;
+            box-shadow: 4px 4px 0 0 #004d00 !important;
+        }
+        .incorrect {
+            background-color: var(--danger-color) !important;
+            color: white !important;
+            border-color: #660000 !important;
+            box-shadow: 4px 4px 0 0 #660000 !important;
+        }
+
+        /* Mapa Grid */
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); /* Más flexible */
+            gap: 0.5rem;
+            max-height: 100%;
+            overflow-y: auto;
+        }
+        .province-button {
+            height: 100px; /* Reducción de altura */
+            font-size: 1.1rem;
+            white-space: normal;
+        }
+        
+        /* Contenedor de Opciones en 2x2 */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* 2 columnas forzadas para MC */
+            gap: 1rem;
+        }
+        
+        /* Estilos para el texto de la pregunta */
+        .question-text {
+             font-size: 2.25rem; /* Ajuste a un tamaño más manejable */
+        }
+        
+        /* Animación para el botón "Siguiente" */
+        .next-btn-transition {
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+    </style>
+</head>
+<body>
+    <div id="app-container" class="app-container">
+        <!-- Contenedor principal de la aplicación -->
+        <div id="game-screens" class="game-screen">
+            <div class="text-center p-8 flex flex-col justify-center items-center h-full">
+                <i class="ph-spinner-gap-fill ph-3xl animate-spin text-gray-500 text-5xl"></i>
+                <p class="mt-4 text-xl font-semibold text-gray-700">Iniciando sistema...</p>
+            </div>
+        </div>
+
+        <!-- Mensajes Modales (Ajustado a la nueva paleta) -->
+        <div id="modal-container" class="fixed inset-0 bg-black bg-opacity-70 z-50 items-center justify-center hidden">
+            <div id="modal-content" class="p-8 rounded-none max-w-lg w-11/12 text-center font-sans" 
+                 style="background-color: var(--main-bg-color); border: 8px solid var(--primary-color); box-shadow: 8px 8px 0 var(--btn-shadow-color);">
+                <!-- El contenido del modal se inyecta aquí -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs (opcional) -->
+    <script type="module">
+        // Importaciones de Firebase (solo si la configuración existe)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Establecer nivel de log para depuración de Firestore
+        if (typeof setLogLevel !== 'undefined') {
+            setLogLevel('debug');
+        }
+
+        // Variables globales (proporcionadas por el entorno de Canvas)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db = null;
+        let auth = null;
+        let userId = 'local-user'; // Default local ID
+        let useFirestore = false;
+
+        // --- Configuración y Autenticación de Firebase/Fallback ---
+        window.initAuthAndData = async () => {
+            const hasFirebaseConfig = firebaseConfig && Object.keys(firebaseConfig).length > 0;
+
+            if (hasFirebaseConfig) {
+                console.log("Firebase config found. Initializing Firestore.");
+                useFirestore = true;
+                try {
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+                    
+                    // Intentar iniciar sesión con el token de Canvas
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        // Intentar anónimamente si no hay token de Canvas
+                        await signInAnonymously(auth);
+                    }
+
+                    // Después de la autenticación, obtenemos el UID y configuramos el listener
+                    onAuthStateChanged(auth, (user) => {
+                        if (user) {
+                            userId = user.uid;
+                            setupFirestoreListener(userId);
+                        } else {
+                            console.error("No se pudo autenticar. Usando Fallback de Sesión.");
+                            useFirestore = false;
+                            setupSessionStorageFallback();
+                        }
+                    });
+
+                } catch (error) {
+                    console.error("Error FATAL al inicializar Firebase. Usando Fallback de Sesión.", error);
+                    useFirestore = false;
+                    setupSessionStorageFallback();
+                }
+            } else {
+                console.warn("Firebase config is missing or invalid. Using Session Storage Fallback.");
+                setupSessionStorageFallback();
+            }
+        };
+
+        // --- Fallback de Almacenamiento (sessionStorage) ---
+        const LOCAL_STORAGE_KEY = 'recorreArgentinaData_v2';
+        const setupSessionStorageFallback = () => {
+            const savedData = sessionStorage.getItem(LOCAL_STORAGE_KEY);
+            if (savedData) {
+                userData = JSON.parse(savedData);
+            } else {
+                // Inicializar datos si no existen
+                userData = { chosenCharacter: null, completedProvinces: [], stamps: [] };
+                saveUserData();
+            }
+            syncGameStateFromUserData();
+            window.renderApp();
+        };
+
+        const saveSessionStorage = () => {
+            sessionStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(userData));
+            console.log("Datos guardados en Session Storage.");
+        };
+
+        // --- Firestore Listener y Helpers ---
+        const setupFirestoreListener = (uid) => {
+            if (!useFirestore) return;
+            // Usamos un path privado para los datos del juego: /artifacts/{appId}/users/{userId}/game_data/profile
+            const userDocRef = doc(db, 'artifacts', appId, 'users', uid, 'game_data', 'profile');
+            onSnapshot(userDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    userData = docSnap.data();
+                } else {
+                    userData = { chosenCharacter: null, completedProvinces: [], stamps: [] };
+                    saveUserData(); // Crear documento inicial
+                }
+                syncGameStateFromUserData();
+                window.renderApp(); // Re-renderizar la vista inicial
+            }, (error) => {
+                console.error("Error al escuchar el documento de Firestore:", error);
+                useFirestore = false;
+                setupSessionStorageFallback();
+            });
+        };
+
+        const syncGameStateFromUserData = () => {
+            gameState.chosenCharacter = userData.chosenCharacter;
+            gameState.provincesCompleted = userData.completedProvinces.length;
+        };
+        
+        const saveUserData = async () => {
+            if (useFirestore) {
+                if (!userId || !db) {
+                    console.warn("No hay ID de usuario o DB inicializada para guardar datos en Firestore.");
+                    return;
+                }
+                const userDocRef = doc(db, 'artifacts', appId, 'users', userId, 'game_data', 'profile');
+                try {
+                    await setDoc(userDocRef, userData);
+                    console.log("Datos de usuario guardados exitosamente en Firestore.");
+                } catch (error) {
+                    console.error("Error al guardar datos en Firestore:", error);
+                }
+            } else {
+                saveSessionStorage();
+            }
+        };
+        
+// --- DATASET: URLs de Imagenes (Para que el usuario las reemplace) 
+// **DEBES REEMPLAZAR ESTAS RUTAS DE ARCHIVO POR LAS REALES**
+// Recomendación: Coloca estos archivos de imagen en la misma carpeta que tu HTML.
+const IMAGE_ASSETS = {
+    // Fondos (16:9, ej: 1280x720)
+    background_url: './img/fondo-menu.png', // Fondo para la pantalla de juego/mapa (ej: mapa de Argentina)
+    menu_bg_url: './Imagenes/Fondo1.png',     // Fondo para pantallas de menú (lobby, selección, álbum)
+    
+    // Personajes (Tamaño cuadrado pequeño, ej: 100x100 o 32x32 para pixel art)
+    tatu_char_url: './Imagenes/TATU.png',
+    agua_char_url: './Imagenes/AGUA.png',
+    kiki_char_url: './Imagenes/KIKI.png',
+    copo_char_url: './Imagenes/COPO.png',
+};
+
+        // --- DATASET: Personajes ---
+        const characters = [
+            { id: 'tatu', name: 'Tatu', emoji: '🦔', description: 'Un tatu mulita valiente.', img: IMAGE_ASSETS.tatu_char_url },
+            { id: 'agua', name: 'Agua', emoji: '🦦', description: 'Un carpincho relajado.', img: IMAGE_ASSETS.agua_char_url },
+            { id: 'kiki', name: 'Kiki', emoji: '🐦', description: 'Un hornero trabajador.', img: IMAGE_ASSETS.kiki_char_url },
+            { id: 'copo', name: 'Copo', emoji: '🐧', description: 'Un pingüino viajero.', img: IMAGE_ASSETS.copo_char_url }
+        ];
+
+        // --- DATASET: Provincias y Preguntas (24 Jurisdicciones) ---
+        // Nota: Las preguntas se repiten cíclicamente si solo hay una.
+        const provinciasData = [
+            { id: 'caba', name: 'CABA', stamp: '🏛️', questions: [{ type: 'MC', q: '¿Qué monumento se encuentra en la intersección de Av. Corrientes y Av. 9 de Julio?', options: ['Obelisco', 'Floralis Genérica', 'Puente de la Mujer', 'Casa Rosada'], correct: 'Obelisco' }, { type: 'MC', q: '¿Cuál es el barrio con más historia de CABA?', options: ['Palermo', 'San Telmo', 'Belgrano', 'Puerto Madero'], correct: 'San Telmo' }, { type: 'MC', q: '¿Cuál fue el primer medio de transporte subterráneo de CABA?', options: ['Tranvía', 'Subte', 'Tren', 'Colectivo'], correct: 'Subte' }] },
+            { id: 'buenos-aires', name: 'Buenos Aires', stamp: '🌾', questions: [{ type: 'TF', q: 'VERDADERO o FALSO: La provincia de Buenos Aires es la más poblada de Argentina.', correct: 'VERDADERO' }, { type: 'MC', q: '¿Cuál es el partido costero más grande de Buenos Aires?', options: ['Mar del Plata', 'La Costa', 'Pinamar', 'Villa Gesell'], correct: 'La Costa' }, { type: 'TF', q: 'VERDADERO o FALSO: La Plata es la capital de la provincia.', correct: 'VERDADERO' }] },
+            { id: 'catamarca', name: 'Catamarca', stamp: '⛰️', questions: [{ type: 'MC', q: '¿Qué famoso producto es conocido en Catamarca por sus tejidos de lana de llama?', options: ['Poncho', 'Rastrillo', 'Pava', 'Mate'], correct: 'Poncho' }, { type: 'MC', q: '¿Cuál es la Fiesta Nacional más importante de Catamarca?', options: ['Fiesta del Sol', 'Fiesta del Poncho', 'Fiesta de la Vendimia', 'Fiesta del Olivo'], correct: 'Fiesta del Poncho' }, { type: 'TF', q: 'VERDADERO o FALSO: Catamarca tiene la segunda concentración de volcanes más grande del mundo.', correct: 'VERDADERO' }] },
+            { id: 'chaco', name: 'Chaco', stamp: '🌳', questions: [{ type: 'MC', q: '¿Cuál es el principal bioma de Chaco?', options: ['Desierto', 'Selva Patagónica', 'Bosque Chaqueño', 'Puna'], correct: 'Bosque Chaqueño' }, { type: 'MC', q: '¿Qué ciudad de Chaco es conocida como la "Ciudad de las Esculturas"?', options: ['Resistencia', 'Sáenz Peña', 'Villa Ángela', 'Juan José Castelli'], correct: 'Resistencia' }, { type: 'TF', q: 'VERDADERO o FALSO: Chaco es una de las provincias más húmedas de Argentina.', correct: 'FALSO' }] }, // Es de clima semiárido
+            { id: 'chubut', name: 'Chubut', stamp: '🐳', questions: [{ type: 'TF', q: 'VERDADERO o FALSO: El avistaje de Ballena Franca Austral es típico de Península Valdés en Chubut.', correct: 'VERDADERO' }, { type: 'MC', q: '¿Qué origen tiene la colonización de Trelew y Rawson?', options: ['Italiana', 'Galesa', 'Alemana', 'Croata'], correct: 'Galesa' }, { type: 'MC', q: '¿Cuál es el principal centro de esquí de Chubut?', options: ['Chapelco', 'La Hoya', 'Catedral', 'Cerro Castor'], correct: 'La Hoya' }] },
+            { id: 'cordoba', name: 'Córdoba', stamp: '🏞️', questions: [{ type: 'MC', q: '¿Qué nombre reciben las sierras que cruzan Córdoba?', options: ['Sierras Pampeanas', 'Cordillera de los Andes', 'Sierra de la Ventana', 'Sierra de Famatina'], correct: 'Sierras Pampeanas' }, { type: 'MC', q: '¿Cuál es el plato típico cordobés por excelencia?', options: ['Locro', 'Choripán', 'Empanadas', 'Asado'], correct: 'Choripán' }, { type: 'TF', q: 'VERDADERO o FALSO: La provincia de Córdoba tiene salida al mar.', correct: 'FALSO' }] },
+            { id: 'corrientes', name: 'Corrientes', stamp: '💧', questions: [{ type: 'TF', q: 'VERDADERO o FALSO: El Carnaval de Corrientes es considerado uno de los más lujosos del país.', correct: 'VERDADERO' }, { type: 'MC', q: '¿Qué humedal es el más grande de la provincia y el segundo más grande del mundo?', options: ['Delta del Paraná', 'Esteros del Iberá', 'Bañados del Río Dulce', 'Lagunas de Guanacache'], correct: 'Esteros del Iberá' }, { type: 'MC', q: '¿Qué ritmo musical es originario de Corrientes?', options: ['Chamamé', 'Malambo', 'Zamba', 'Gato'], correct: 'Chamamé' }] },
+            { id: 'entre-rios', name: 'Entre Ríos', stamp: '🦆', questions: [{ type: 'MC', q: '¿Por qué recurso natural es famosa Entre Ríos?', options: ['Termas', 'Glaciares', 'Viñedos', 'Salinas'], correct: 'Termas' }, { type: 'MC', q: '¿Cuál es el parque nacional conocido por sus palmeras?', options: ['El Palmar', 'Tierra del Fuego', 'Los Alerces', 'Chaco'], correct: 'El Palmar' }, { type: 'TF', q: 'VERDADERO o FALSO: Entre Ríos significa "entre ríos" en latín.', correct: 'VERDADERO' }] },
+            { id: 'formosa', name: 'Formosa', stamp: '🌴', questions: [{ type: 'TF', q: 'VERDADERO o FALSO: Formosa limita al este con el río Paraguay.', correct: 'VERDADERO' }, { type: 'MC', q: '¿Cuál es el principal cultivo de Formosa?', options: ['Trigo', 'Algodón', 'Soja', 'Vid'], correct: 'Algodón' }, { type: 'MC', q: '¿Qué parque nacional protege una muestra representativa del Chaco Oriental?', options: ['Río Pilcomayo', 'Calilegua', 'Baritú', 'Iguazú'], correct: 'Río Pilcomayo' }] },
+            { id: 'jujuy', name: 'Jujuy', stamp: '🌈', questions: [{ type: 'MC', q: '¿Cómo se llama el famoso cerro de siete colores en Jujuy?', options: ['Serranía de Hornocal', 'Cerro de la Gloria', 'Pucará de Tilcara', 'Cerro de los Siete Colores'], correct: 'Cerro de los Siete Colores' }, { type: 'MC', q: '¿Qué región de Jujuy es Patrimonio de la Humanidad por la UNESCO?', options: ['Puna', 'Quebrada de Humahuaca', 'Valles', 'Yungas'], correct: 'Quebrada de Humahuaca' }, { type: 'TF', q: 'VERDADERO o FALSO: La capital de Jujuy es San Salvador de Jujuy.', correct: 'VERDADERO' }] },
+            { id: 'la-pampa', name: 'La Pampa', stamp: '🐴', questions: [{ type: 'TF', q: 'VERDADERO o FALSO: La Pampa es conocida principalmente por su producción de petróleo.', correct: 'FALSO' }, { type: 'MC', q: '¿Cuál es el plato típico de La Pampa?', options: ['Asado a la estaca', 'Milanesa a la napolitana', 'Puchero', 'Pizza'], correct: 'Asado a la estaca' }, { type: 'TF', q: 'VERDADERO o FALSO: La capital de La Pampa es Santa Rosa.', correct: 'VERDADERO' }] }, 
+            { id: 'la-rioja', name: 'La Rioja', stamp: '🦖', questions: [{ type: 'MC', q: '¿Qué parque nacional famoso por sus fósiles se encuentra en La Rioja?', options: ['Talampaya', 'El Palmar', 'Los Alerces', 'Aconquija'], correct: 'Talampaya' }, { type: 'MC', q: '¿Cuál es el principal cultivo de La Rioja?', options: ['Vid (Uva)', 'Caña de Azúcar', 'Arroz', 'Manzanas'], correct: 'Vid (Uva)' }, { type: 'TF', q: 'VERDADERO o FALSO: El Nevado de Famatina es el pico más alto de la provincia.', correct: 'VERDADERO' }] },
+            { id: 'mendoza', name: 'Mendoza', stamp: '🍇', questions: [{ type: 'MC', q: '¿Cuál es el pico más alto de Mendoza y América?', options: ['Cerro Champaquí', 'Monte Fitz Roy', 'Aconcagua', 'Cerro Uritorco'], correct: 'Aconcagua' }, { type: 'MC', q: '¿Cuál es la festividad más importante de Mendoza?', options: ['Carnaval', 'Fiesta Nacional de la Vendimia', 'Pachamama', 'Día de la Independencia'], correct: 'Fiesta Nacional de la Vendimia' }, { type: 'TF', q: 'VERDADERO o FALSO: Mendoza es la provincia que produce la mayor cantidad de vino en Argentina.', correct: 'VERDADERO' }] },
+            { id: 'misiones', name: 'Misiones', stamp: '🦋', questions: [{ type: 'TF', q: 'VERDADERO o FALSO: Las Cataratas del Iguazú están en Misiones.', correct: 'VERDADERO' }, { type: 'MC', q: '¿Qué recurso natural es el principal de Misiones?', options: ['Petróleo', 'Maderas', 'Yerba Mate', 'Minerales'], correct: 'Yerba Mate' }, { type: 'MC', q: '¿Cómo se llama la selva que cubre la mayor parte de Misiones?', options: ['Selva Valdiviana', 'Yungas', 'Selva Paranaense', 'Chaco Seco'], correct: 'Selva Paranaense' }] },
+            { id: 'neuquen', name: 'Neuquén', stamp: '🌋', questions: [{ type: 'MC', q: '¿Qué parque es famoso por los Lagos Escondido y Fagnano?', options: ['Los Arrayanes', 'Lanín', 'Tierra del Fuego', 'Nahuel Huapi'], correct: 'Lanín' }, { type: 'MC', q: '¿Cuál es el yacimiento de hidrocarburos no convencionales más grande de Neuquén?', options: ['Loma La Lata', 'Vaca Muerta', 'Aguada Pichana', 'El Portón'], correct: 'Vaca Muerta' }, { type: 'TF', q: 'VERDADERO o FALSO: San Martín de los Andes se encuentra en Neuquén.', correct: 'VERDADERO' }] },
+            { id: 'rio-negro', name: 'Río Negro', stamp: '🍎', questions: [{ type: 'TF', q: 'VERDADERO o FALSO: Río Negro es conocida por la producción de manzanas y peras en el Valle.', correct: 'VERDADERO' }, { type: 'MC', q: '¿Cuál es la ciudad turística más famosa de Río Negro?', options: ['El Bolsón', 'Bariloche', 'Viedma', 'General Roca'], correct: 'Bariloche' }, { type: 'MC', q: '¿Qué ciudad de Río Negro se encuentra en la desembocadura del río Negro?', options: ['General Roca', 'Cipolletti', 'Viedma', 'San Antonio Oeste'], correct: 'Viedma' }] },
+            { id: 'salta', name: 'Salta', stamp: '🎵', questions: [{ type: 'MC', q: '¿Qué género musical folklórico es el más asociado a Salta?', options: ['Tango', 'Zamba', 'Chacarera', 'Candombe'], correct: 'Zamba' }, { type: 'MC', q: '¿Cuál es el tren turístico que asciende a 4200 metros sobre el nivel del mar?', options: ['Tren Patagónico', 'Tren de las Nubes', 'Tren del Fin del Mundo', 'Tren de la Costa'], correct: 'Tren de las Nubes' }, { type: 'TF', q: 'VERDADERO o FALSO: La Quebrada de Cafayate es famosa por sus formaciones de roca roja.', correct: 'VERDADERO' }] },
+            { id: 'san-juan', name: 'San Juan', stamp: '🌞', questions: [{ type: 'TF', q: 'VERDADERO o FALSO: San Juan es la provincia con mayor cantidad de días soleados al año.', correct: 'VERDADERO' }, { type: 'MC', q: '¿Qué parque nacional es conocido por ser uno de los mejores lugares para la observación astronómica?', options: ['El Leoncito', 'Talampaya', 'Ischigualasto', 'Los Cardones'], correct: 'El Leoncito' }, { type: 'MC', q: '¿Cuál es el principal cultivo de San Juan?', options: ['Caña de Azúcar', 'Olivo', 'Vid', 'Tabaco'], correct: 'Vid' }] },
+            { id: 'san-luis', name: 'San Luis', stamp: '🐆', questions: [{ type: 'MC', q: '¿Cómo se llama el área protegida con flora y fauna autóctona de San Luis?', options: ['Parque Nacional El Palmar', 'Parque Nacional Sierra de las Quijadas', 'Parque Nacional Lanín', 'Reserva Natural del Iberá'], correct: 'Parque Nacional Sierra de las Quijadas' }, { type: 'MC', q: '¿Cuál es la festividad más importante de San Luis?', options: ['Fiesta Nacional del Olivo', 'Fiesta Nacional de la Calle Angosta', 'Fiesta Nacional del Chivo', 'Fiesta Nacional del Sol'], correct: 'Fiesta Nacional de la Calle Angosta' }, { type: 'TF', q: 'VERDADERO o FALSO: La provincia de San Luis es un importante centro tecnológico.', correct: 'VERDADERO' }] },
+            { id: 'santa-cruz', name: 'Santa Cruz', stamp: '🧊', questions: [{ type: 'MC', q: '¿Qué famoso glaciar se encuentra en Santa Cruz?', options: ['Glaciar Viedma', 'Glaciar Perito Moreno', 'Glaciar Upsala', 'Glaciar Spegazzini'], correct: 'Glaciar Perito Moreno' }, { type: 'MC', q: '¿Cuál es la capital de Santa Cruz?', options: ['El Calafate', 'Río Gallegos', 'Puerto Deseado', 'Caleta Olivia'], correct: 'Río Gallegos' }, { type: 'TF', q: 'VERDADERO o FALSO: El Monte Fitz Roy se encuentra en Santa Cruz.', correct: 'VERDADERO' }] },
+            { id: 'santa-fe', name: 'Santa Fe', stamp: '🚢', questions: [{ type: 'TF', q: 'VERDADERO o FALSO: Santa Fe es un importante centro portuario gracias al Río Paraná.', correct: 'VERDADERO' }, { type: 'MC', q: '¿Qué ciudad de Santa Fe es conocida por su Monumento a la Bandera?', options: ['Santa Fe capital', 'Rosario', 'Reconquista', 'Venado Tuerto'], correct: 'Rosario' }, { type: 'MC', q: '¿Cuál es el equipo de fútbol más popular de Santa Fe capital?', options: ['Rosario Central', 'Newell\'s Old Boys', 'Colón', 'Unión'], correct: 'Unión' }] },
+            { id: 'santiago-del-estero', name: 'Santiago del Estero', stamp: '🎻', questions: [{ type: 'MC', q: '¿Cuál es el instrumento típico del folklore santiagueño?', options: ['Guitarra Eléctrica', 'Bandoneón', 'Bombo Legüero', 'Charango'], correct: 'Bombo Legüero' }, { type: 'MC', q: '¿Qué río es el más importante de Santiago del Estero?', options: ['Río Salado', 'Río Dulce', 'Río Bermejo', 'Río Paraná'], correct: 'Río Dulce' }, { type: 'TF', q: 'VERDADERO o FALSO: Santiago del Estero es la ciudad más antigua de Argentina.', correct: 'VERDADERO' }] },
+            { id: 'tierra-del-fuego', name: 'Tierra del Fuego', stamp: '🐧', questions: [{ type: 'MC', q: '¿Cuál es la ciudad más austral de Tierra del Fuego?', options: ['Río Grande', 'El Calafate', 'Ushuaia', 'Puerto Madryn'], correct: 'Ushuaia' }, { type: 'MC', q: '¿Cómo se llama el parque nacional donde termina la Ruta Nacional N°3?', options: ['Los Alerces', 'Tierra del Fuego', 'Lanín', 'Perito Moreno'], correct: 'Tierra del Fuego' }, { type: 'TF', q: 'VERDADERO o FALSO: Las Islas Malvinas forman parte de la jurisdicción de Tierra del Fuego.', correct: 'VERDADERO' }] },
+            { id: 'tucuman', name: 'Tucumán', stamp: '📜', questions: [{ type: 'TF', q: 'VERDADERO o FALSO: La Casa Histórica donde se declaró la Independencia está en Tucumán.', correct: 'VERDADERO' }, { type: 'MC', q: '¿Cuál es el principal cultivo de Tucumán?', options: ['Caña de Azúcar', 'Vid', 'Algodón', 'Yerba Mate'], correct: 'Caña de Azúcar' }, { type: 'MC', q: '¿Qué sierra es famosa por su selva subtropical (Yungas)?', options: ['Aconquija', 'Famatina', 'Uritorco', 'Ventana'], correct: 'Aconquija' }] }
+        ];
+
+
+        // --- Estado Global del Juego (Almacenado localmente en la sesión) ---
+        let gameState = {
+            view: 'lobby', // lobby, charSelect, map, game, collectibles, lost, victory
+            chosenCharacter: null,
+            currentProvinceId: null, // ID de la provincia elegida desde el mapa
+            currentProvinceIndex: 0, // Índice de la pregunta dentro de la provincia
+            lives: 3,
+            correctInRow: 0,
+            provincesCompleted: 0,
+        };
+
+        // Estado del usuario de Firestore (Persistente)
+        let userData = {
+            chosenCharacter: null,
+            completedProvinces: [], // Ej: ['mendoza', 'jujuy']
+            stamps: [], // Ej: ['🍇', '🌈']
+        };
+
+
+        // --- Funciones de Transición de Vistas ---
+        window.renderApp = () => {
+            const container = document.getElementById('game-screens');
+            container.innerHTML = ''; // Limpiar el contenedor
+            // Actualizar fondo del contenedor principal
+            container.parentElement.style.backgroundImage = `url(${IMAGE_ASSETS.background_url})`;
+            container.parentElement.style.backgroundSize = 'cover';
+            container.parentElement.style.backgroundPosition = 'center';
+            container.parentElement.style.backgroundRepeat = 'no-repeat';
+
+            switch (gameState.view) {
+                case 'lobby':
+                    renderLobby(container);
+                    break;
+                case 'charSelect':
+                    renderCharacterSelection(container);
+                    break;
+                case 'map':
+                    renderMapScreen(container);
+                    break;
+                case 'game':
+                    renderGameScreen(container);
+                    break;
+                case 'collectibles':
+                    renderCollectiblesAlbum(container);
+                    break;
+                case 'lost':
+                    gameState.view = 'map';
+                    window.renderApp();
+                    break;
+                case 'victory':
+                    renderVictoryScreen(container);
+                    break;
+            }
+        };
+
+        // --- Vistas: 1. Lobby (Inicio) ---
+        const renderLobby = (container) => {
+            const hasCharacter = !!userData.chosenCharacter;
+            
+            // Usamos la imagen de fondo del menú
+            container.parentElement.style.backgroundImage = `url(${IMAGE_ASSETS.menu_bg_url})`;
+
+            container.innerHTML = `
+                <div class="p-8 text-center flex flex-col justify-center items-center h-full">
+                    <h1 class="text-6xl md:text-7xl font-bold text-black mb-6 bg-primary-color px-4 py-2 border-4 border-secondary-color shadow-x1">
+                        CONOCIENDO MI ARGENTINA
+                    </h1>
+                    <p class="text-2xl md:text-3xl text-white mb-10 bg-black bg-opacity-50 px-2">
+                        ¡Trivia Argentina!
+                    </p>
+                    
+                    ${hasCharacter ? `
+                        <div class="mb-6 p-2 md:p-3" style="background-color: var(--main-bg-color); border: 4px solid var(--primary-color); color: var(--primary-color); box-shadow: 4px 4px 0 var(--btn-shadow-color); font-size: 1.25rem;">
+                            <p class="font-bold">Guía: ${characters.find(c => c.id === userData.chosenCharacter)?.name || 'N/A'}</p>
+                            <p>Progreso: ${userData.completedProvinces.length} / ${provinciasData.length} provincias</p>
+                            <p class="text-xs mt-1">ID: ${useFirestore ? userId : 'LOCAL'}</p>
+                        </div>
+                    ` : ''}
+
+                    <div class="flex flex-col space-y-3 w-full max-w-sm">
+                        <button id="play-btn" class="pixel-btn pixel-btn-accent text-3xl py-3 px-6 rounded-none">
+                            ${hasCharacter ? 'INICIAR VIAJE (MAPA)' : 'SELECCIONAR PERSONAJE'}
+                        </button>
+                        <button id="collectibles-btn" class="pixel-btn text-3xl py-3 px-6 rounded-none">
+                            ÁLBUM DE ESTAMPAS (${userData.stamps.length})
+                        </button>
+                        ${hasCharacter ? `
+                            <button id="change-char-btn" class="pixel-btn bg-gray-500 text-xl py-2 px-6 rounded-none" style="background-color: #808080; border-color: #555; box-shadow: 4px 4px 0 #555;">
+                                CAMBIAR GUÍA
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('play-btn')?.addEventListener('click', () => {
+                if (userData.completedProvinces.length === provinciasData.length) {
+                    gameState.view = 'victory';
+                } else if (hasCharacter) {
+                    gameState.view = 'map';
+                } else {
+                    gameState.view = 'charSelect';
+                }
+                window.renderApp();
+            });
+
+            document.getElementById('collectibles-btn').addEventListener('click', () => {
+                gameState.view = 'collectibles';
+                window.renderApp();
+            });
+            
+            if (hasCharacter) {
+                document.getElementById('change-char-btn')?.addEventListener('click', () => {
+                    gameState.view = 'charSelect';
+                    window.renderApp();
+                });
+            }
+        };
+        
+        // --- Vistas: 2. Selección de Personaje ---
+        const renderCharacterSelection = (container) => {
+            container.parentElement.style.backgroundImage = `url(${IMAGE_ASSETS.menu_bg_url})`;
+            container.innerHTML = `
+                <div class="p-6 md:p-8 text-center flex flex-col items-center h-full">
+                    <h2 class="text-4xl md:text-5xl font-bold text-black mb-6 bg-primary-color px-4 py-1 border-4 border-secondary-color">
+                        ESCOGE TU GUÍA DE VIAJE
+                    </h2>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 flex-grow items-center">
+                        ${characters.map(char => `
+                            <div id="char-${char.id}" class="character-card flex flex-col items-center p-3 md:p-4 border-4 border-transparent rounded-none cursor-pointer transition duration-200 hover:border-secondary-color" data-char-id="${char.id}" style="background-color: rgba(255, 255, 255, 0.1); color: white;">
+                                <img src="${char.img}" alt="${char.name}" class="w-24 h-24 md:w-32 md:h-32 image-rendering-pixelated mb-2 border-4 border-white">
+                                <h3 class="text-3xl md:text-4xl font-bold text-yellow-300">${char.name}</h3>
+                                <p class="text-sm md:text-lg text-white mt-1">${char.description}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button id="back-to-lobby" class="pixel-btn bg-gray-500 text-xl py-2 px-4 rounded-none mt-6" style="background-color: #808080; border-color: #555; box-shadow: 4px 4px 0 #555;">← Volver</button>
+                </div>
+            `;
+
+            document.getElementById('back-to-lobby').addEventListener('click', () => {
+                gameState.view = 'lobby';
+                window.renderApp();
+            });
+
+            document.querySelectorAll('.character-card').forEach(card => {
+                card.addEventListener('click', (e) => {
+                    const charId = e.currentTarget.dataset.charId;
+                    userData.chosenCharacter = charId;
+                    saveUserData(); // Guardar elección
+                    
+                    gameState.view = 'lobby';
+                    window.renderApp();
+                });
+            });
+        };
+
+        // --- Vistas: 3. Mapa de Provincias (Selección de Provincia) ---
+        const renderMapScreen = (container) => {
+            const numProvinces = provinciasData.length;
+            container.parentElement.style.backgroundImage = `url(${IMAGE_ASSETS.background_url})`;
+
+            container.innerHTML = `
+                <div class="p-4 flex flex-col h-full">
+                    <div class="flex justify-between items-center mb-4 pb-2 border-b-4 border-primary-color">
+                        <h2 class="text-3xl md:text-4xl font-bold">MAPA DE ARGENTINA</h2>
+                        <p class="text-xl md:text-2xl">Estampas: ${userData.completedProvinces.length} / ${numProvinces}</p>
+                    </div>
+                    
+                    <div class="map-grid flex-grow mb-4">
+                        ${provinciasData.map(province => {
+                            const isCompleted = userData.completedProvinces.includes(province.id);
+                            // Usar paleta de colores: Verde (completa) / Naranja (pendiente)
+                            const statusClass = isCompleted ? 'bg-primary-color border-primary-color' : 'pixel-btn-accent';
+                            const textStatus = isCompleted ? '⭐ COMPLETA' : '🔴 PENDIENTE';
+                            const stamp = isCompleted ? province.stamp : '❓';
+                            const colorClass = isCompleted ? 'text-white' : 'text-primary-color'; // Texto de botón
+
+                            return `
+                                <button class="province-button pixel-btn ${statusClass} flex flex-col items-center justify-center p-1 ${colorClass}" data-province-id="${province.id}">
+                                    <span class="text-4xl sticker-pixel">${stamp}</span>
+                                    <span class="text-lg font-bold">${province.name}</span>
+                                    <span class="text-xs">${textStatus}</span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                    
+                    <button id="back-to-lobby" class="pixel-btn bg-gray-500 text-xl py-2 px-4 rounded-none mt-2 self-center w-full max-w-xs" style="background-color: #808080; border-color: #555; box-shadow: 4px 4px 0 #555;">
+                        ← Volver al Menú
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('back-to-lobby').addEventListener('click', () => {
+                gameState.view = 'lobby';
+                window.renderApp();
+            });
+
+            document.querySelectorAll('.province-button').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const provinceId = e.currentTarget.dataset.provinceId;
+                    const provinceData = provinciasData.find(p => p.id === provinceId);
+                    
+                    if (provinceData) {
+                        gameState.currentProvinceId = provinceId;
+                        
+                        if (userData.completedProvinces.includes(provinceId)) {
+                            showModal('Provincia Completa', 
+                                `Ya completaste ${provinceData.name}. Puedes volver a jugar para practicar. ¡Mucha suerte!`,
+                                'Entendido');
+                        }
+                        
+                        resetGameStats();
+                        gameState.view = 'game';
+                        window.renderApp();
+                    }
+                });
+            });
+        };
+        
+        // --- Vistas: 4. Pantalla Principal del Juego ---
+        const renderGameScreen = (container) => {
+            const currentProvince = provinciasData.find(p => p.id === gameState.currentProvinceId);
+            
+            if (!currentProvince) {
+                gameState.view = 'map';
+                window.renderApp();
+                return;
+            }
+
+            // Usar el operador módulo para ciclar preguntas si es necesario
+            const questionIndex = gameState.currentProvinceIndex % currentProvince.questions.length;
+            const currentQuestion = currentProvince.questions[questionIndex];
+            
+            container.innerHTML = `
+                <div class="p-4 flex flex-col h-full overflow-auto">
+                    
+                    <!-- Header: Vidas y Título -->
+                    <div class="flex justify-between items-start mb-4">
+                        <!-- Vidas Pixel Art (Arriba Izquierda) -->
+                        <div class="flex space-x-1 border-4 border-danger-color bg-white p-1" style="box-shadow: 4px 4px 0 #8c0000;">
+                            ${Array(3).fill().map((_, i) => 
+                                `<div class="pixel-heart ${i < gameState.lives ? '' : 'lost'}"></div>`
+                            ).join('')}
+                        </div>
+                        
+                        <!-- Título de Provincia -->
+                        <h3 class="text-2xl font-bold text-white p-1 px-3 border-4 border-secondary-color shadow-lg" style="background-color: var(--primary-color);">
+                            VIAJANDO A: ${currentProvince.name}
+                        </h3>
+                    </div>
+
+                    <!-- Barra de Progreso (Diseño NO personalizado) -->
+                    <div class="mb-6 p-1 border-4 border-primary-color" style="background-color: var(--main-bg-color); box-shadow: 4px 4px 0 var(--btn-shadow-color);">
+                        <div class="h-5 bg-gray-200 rounded-sm overflow-hidden border-2 border-primary-color">
+                            <div id="progress-bar" class="h-full bg-yellow-500 transition-all duration-500 ease-out" 
+                                style="width: ${((gameState.correctInRow / 3) * 100).toFixed(0)}%;">
+                            </div>
+                        </div>
+                        <p class="text-base text-center mt-1 text-primary-color">
+                            Racha: ${gameState.correctInRow} / 3 para ${currentProvince.stamp}
+                        </p>
+                    </div>
+
+                    <!-- Pregunta y Opciones -->
+                    <div class="flex-grow flex flex-col justify-center items-center">
+                        <h2 class="question-text font-bold text-center mb-6 border-4 border-primary-color p-3 shadow-lg w-full" style="background-color: white;">${currentQuestion.q}</h2>
+                        
+                        <!-- Contenedor de Opciones: Múltiple Choice (4) en 2x2, Verdadero/Falso (2) en 1x2 -->
+                        <div id="options-container" class="options-grid w-full max-w-xl ${currentQuestion.type === 'MC' && currentQuestion.options.length > 2 ? 'grid-cols-2' : 'grid-cols-1'}">
+                            ${renderOptions(currentQuestion)}
+                        </div>
+                        
+                        <div id="feedback-message" class="mt-4 text-3xl font-bold"></div>
+                        
+                        <!-- Botón Siguiente: oculto y animado -->
+                        <button id="next-question-btn" class="pixel-btn pixel-btn-accent text-2xl py-2 px-6 rounded-none mt-6 next-btn-transition" style="opacity: 0; pointer-events: none;">
+                            Siguiente Pregunta
+                        </button>
+                    </div>
+
+                    <!-- Botón de Inicio con Confirmación (Abajo Derecha) -->
+                    <button id="back-to-map" class="pixel-btn bg-gray-500 text-xl py-2 px-4 rounded-none mt-4 self-end" style="background-color: #808080; border-color: #555; box-shadow: 4px 4px 0 #555;">
+                        INICIO
+                    </button>
+                </div>
+            `;
+            
+            attachGameListeners(currentQuestion, currentProvince);
+        };
+        
+        // Función auxiliar para renderizar opciones
+        const renderOptions = (question) => {
+            const options = question.type === 'TF' ? ['VERDADERO', 'FALSO'] : question.options;
+            // Usar un tamaño de fuente de botón más pequeño para evitar desbordamiento
+            return options.map(option => `
+                <button class="option-button pixel-btn text-xl py-3 px-4 rounded-none h-auto" data-answer="${option}">
+                    ${option}
+                </button>
+            `).join('');
+        };
+
+        // --- Lógica del Juego (Manejo de Respuestas) ---
+        const attachGameListeners = (currentQuestion, currentProvince) => {
+            const optionsContainer = document.getElementById('options-container');
+            const nextButton = document.getElementById('next-question-btn');
+            const feedbackMessage = document.getElementById('feedback-message');
+            
+            // Función para mostrar el botón "Siguiente" con animación y habilitar el click
+            const showNextButton = (text, onClickHandler) => {
+                nextButton.textContent = text;
+                nextButton.onclick = onClickHandler;
+                // Mostrar con transición
+                nextButton.style.opacity = '1';
+                nextButton.style.pointerEvents = 'auto';
+            };
+            
+            // Función de comprobación de respuesta
+            const checkAnswer = (selectedAnswer, selectedButton) => {
+                // Deshabilitar todos los botones de opciones
+                document.querySelectorAll('.option-button').forEach(btn => btn.disabled = true);
+
+                let isCorrect = (selectedAnswer === currentQuestion.correct);
+                let correctButton = optionsContainer.querySelector(`[data-answer="${currentQuestion.correct}"]`);
+
+                if (isCorrect) {
+                    selectedButton.classList.add('correct');
+                    feedbackMessage.textContent = '¡CORRECTO!';
+                    
+                    gameState.correctInRow++;
+                    
+                    // Mecánica: 3 respuestas correctas
+                    if (gameState.correctInRow >= 3) {
+                        feedbackMessage.textContent = `¡PROVINCIA COMPLETA! Ganaste la estampa de ${currentProvince.name}.`;
+                        completeProvince(currentProvince);
+                        showNextButton('Volver al MAPA', () => { gameState.view = 'map'; window.renderApp(); });
+                    } else {
+                        showNextButton('Siguiente Pregunta', nextQuestion);
+                    }
+
+                } else {
+                    selectedButton.classList.add('incorrect');
+                    correctButton.classList.add('correct');
+                    feedbackMessage.textContent = `¡ERROR! La respuesta correcta era: ${currentQuestion.correct}.`;
+                    gameState.lives--;
+                    gameState.correctInRow = 0; // Se rompe la racha
+                    
+                    if (gameState.lives <= 0) {
+                        feedbackMessage.textContent += ' ¡SIN VIDAS! Juego terminado para esta provincia.';
+                        showNextButton('VOLVER AL MAPA', () => { gameState.view = 'map'; window.renderApp(); });
+                        return;
+                    }
+                    
+                    showNextButton('Siguiente Pregunta', nextQuestion);
+                }
+                
+                // Si ganamos una vida con la primera respuesta correcta (max 4 vidas)
+                if (gameState.lives < 4 && gameState.lives > 0 && isCorrect && gameState.correctInRow === 1 && Math.random() < 0.25) { 
+                     gameState.lives = Math.min(4, gameState.lives + 1);
+                     showModal('¡BONUS DE VIDA!', '¡Has ganado una vida extra por tu racha!', '¡Genial!');
+                     // No es necesario re-renderizar aquí, la vida se actualiza en el siguiente render.
+                }
+            };
+
+            // Listener para opciones
+            optionsContainer.querySelectorAll('.option-button').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    if (btn.disabled) return;
+                    // Pasar el botón seleccionado al handler para aplicar estilos
+                    checkAnswer(e.currentTarget.dataset.answer, e.currentTarget); 
+                });
+            });
+
+            // Listener para el botón INICIO (con confirmación)
+            document.getElementById('back-to-map').addEventListener('click', () => {
+                showConfirmModal(
+                    '¿ESTÁS SEGURO QUE QUIERES SALIR?',
+                    'Perderás todo el progreso (vidas y racha) en esta provincia si sales ahora.',
+                    'Sí, salir',
+                    'No, seguir jugando',
+                    () => {
+                        // Acción de Confirmación: Volver al mapa y perder progreso
+                        gameState.view = 'map';
+                        window.renderApp();
+                    },
+                    () => {
+                        // Acción de Cancelación: No hacer nada
+                    }
+                );
+            });
+        };
+        
+        // --- Lógica de Vistas/Progreso ---
+        
+        const resetGameStats = () => {
+            gameState.currentProvinceIndex = 0; // Resetear a la primera pregunta
+            gameState.correctInRow = 0;
+            gameState.lives = 3; 
+        };
+
+        const nextQuestion = () => {
+            const currentProvince = provinciasData.find(p => p.id === gameState.currentProvinceId);
+            // Avanzar al siguiente índice
+            gameState.currentProvinceIndex = gameState.currentProvinceIndex + 1;
+            // Si el índice supera el número de preguntas, vuelve a empezar (ciclo infinito de preguntas)
+            if (gameState.currentProvinceIndex >= currentProvince.questions.length) {
+                gameState.currentProvinceIndex = 0;
+            }
+            window.renderApp(); 
+        };
+        
+        const completeProvince = (province) => {
+            if (!userData.completedProvinces.includes(province.id)) {
+                userData.completedProvinces.push(province.id);
+            }
+            if (!userData.stamps.includes(province.stamp)) {
+                userData.stamps.push(province.stamp);
+            }
+            
+            saveUserData();
+        };
+
+        // --- Vistas: 5. Álbum de Coleccionables ---
+        const renderCollectiblesAlbum = (container) => {
+            const numProvinces = provinciasData.length;
+            container.parentElement.style.backgroundImage = `url(${IMAGE_ASSETS.menu_bg_url})`;
+
+            const slots = provinciasData.map(province => {
+                const isCollected = userData.stamps.includes(province.stamp);
+                
+                return `
+                    <div class="p-2 border-4 ${isCollected ? 'border-secondary-color bg-primary-color text-white' : 'border-gray-500 bg-gray-300'} rounded-none flex flex-col items-center justify-center" style="box-shadow: 4px 4px 0 ${isCollected ? '#b36b00' : '#555'};">
+                        ${isCollected 
+                            ? `<span class="text-4xl sticker-pixel">${province.stamp}</span><span class="text-lg font-bold mt-1">${province.name}</span>`
+                            : `<span class="text-3xl text-gray-500">❓</span><span class="text-base text-gray-500 mt-1">${province.name}</span>`
+                        }
+                    </div>
+                `;
+            });
+
+            container.innerHTML = `
+                <div class="p-4 flex flex-col h-full">
+                    <h2 class="text-4xl md:text-5xl font-bold text-black mb-6 text-center bg-primary-color px-4 py-1 border-4 border-secondary-color">
+                        ÁLBUM
+                    </h2>
+                    <p class="text-xl md:text-2xl text-white text-center mb-6 bg-black bg-opacity-50 px-2">
+                        ¡Estampas coleccionadas: ${userData.stamps.length} / ${numProvinces}!
+                    </p>
+                    
+                    <div class="map-grid flex-grow p-4 border-4 border-primary-color" style="background-color: var(--main-bg-color);">
+                        ${slots.join('')}
+                    </div>
+                    
+                    <button id="back-to-lobby" class="pixel-btn bg-gray-500 text-xl py-2 px-4 rounded-none mt-4 self-center w-full max-w-xs" style="background-color: #808080; border-color: #555; box-shadow: 4px 4px 0 #555;">
+                        ← Volver al Menú
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('back-to-lobby').addEventListener('click', () => {
+                gameState.view = 'lobby';
+                window.renderApp();
+            });
+        };
+
+        // --- Vistas: 6. Pantalla de Victoria ---
+        const renderVictoryScreen = (container) => {
+            container.parentElement.style.backgroundImage = `url(${IMAGE_ASSETS.menu_bg_url})`;
+             container.innerHTML = `
+                <div class="text-center p-8 flex flex-col justify-center items-center h-full">
+                    <h1 class="text-7xl md:text-8xl font-bold text-secondary-color mb-6 px-4 py-2 border-4 border-white shadow-xl animate-bounce" style="background-color: var(--primary-color);">
+                        ¡ARGENTINA COMPLETA!
+                    </h1>
+                    <p class="text-3xl md:text-4xl text-white mb-10 bg-black bg-opacity-50 px-4 py-2">
+                        Has recorrido las 24 jurisdicciones. ¡Sos un experto!
+                    </p>
+                    
+                    <button id="view-album-btn" class="pixel-btn pixel-btn-accent text-3xl py-3 px-6 rounded-none mb-4">
+                        VER ÁLBUM FINAL
+                    </button>
+                    <button id="reset-game-btn" class="pixel-btn bg-gray-500 text-2xl py-2 px-6 rounded-none" style="background-color: #808080; border-color: #555; box-shadow: 4px 4px 0 #555;">
+                        REINICIAR TODO
+                    </button>
+                </div>
+            `;
+            
+            document.getElementById('view-album-btn').addEventListener('click', () => {
+                gameState.view = 'collectibles';
+                window.renderApp();
+            });
+
+            document.getElementById('reset-game-btn').addEventListener('click', async () => {
+                showConfirmModal(
+                    '¿REINICIAR TODO EL PROGRESO?',
+                    'Esto borrará tu personaje, tus estampas y tu progreso.',
+                    'Sí, borrar todo',
+                    'No, cancelar',
+                    async () => {
+                        userData = { chosenCharacter: null, completedProvinces: [], stamps: [] };
+                        gameState.view = 'lobby';
+                        gameState.provincesCompleted = 0;
+                        await saveUserData(); 
+                        window.renderApp();
+                    },
+                    () => {}
+                );
+            });
+        };
+
+        // --- Utilidades: Modales (Mensajes Simples) ---
+        const showModal = (title, message, buttonText = 'Entendido') => {
+            const modalContainer = document.getElementById('modal-container');
+            const modalContent = document.getElementById('modal-content');
+            
+            modalContent.innerHTML = `
+                <h3 class="text-3xl font-bold text-primary-color mb-4 font-sans">${title}</h3>
+                <p class="text-xl mb-6 font-sans" style="color: #444;">${message}</p>
+                <button id="close-modal-btn" class="pixel-btn text-2xl py-2 px-4 rounded-none">${buttonText}</button>
+            `;
+            
+            document.getElementById('close-modal-btn').addEventListener('click', () => {
+                modalContainer.classList.add('hidden');
+                modalContainer.style.display = 'none';
+            });
+
+            modalContainer.classList.remove('hidden');
+            modalContainer.style.display = 'flex';
+        }
+        
+        // --- Utilidades: Modales de Confirmación (Para Salir del Juego) ---
+        const showConfirmModal = (title, message, confirmText, cancelText, onConfirm, onCancel) => {
+            const modalContainer = document.getElementById('modal-container');
+            const modalContent = document.getElementById('modal-content');
+            
+            modalContent.innerHTML = `
+                <h3 class="text-3xl font-bold text-danger-color mb-4 font-sans">${title}</h3>
+                <p class="text-xl mb-6 font-sans" style="color: #444;">${message}</p>
+                <div class="flex justify-center space-x-4">
+                    <button id="confirm-btn" class="pixel-btn text-2xl py-2 px-4 rounded-none bg-danger-color border-danger-color" style="border-color: #8c0000; box-shadow: 4px 4px 0 #8c0000;">${confirmText}</button>
+                    <button id="cancel-btn" class="pixel-btn text-2xl py-2 px-4 rounded-none bg-gray-500" style="background-color: #808080; border-color: #555; box-shadow: 4px 4px 0 #555;">${cancelText}</button>
+                </div>
+            `;
+            
+            const closeModal = () => {
+                modalContainer.classList.add('hidden');
+                modalContainer.style.display = 'none';
+            };
+
+            document.getElementById('confirm-btn').addEventListener('click', () => {
+                closeModal();
+                onConfirm();
+            });
+
+            document.getElementById('cancel-btn').addEventListener('click', () => {
+                closeModal();
+                onCancel();
+            });
+
+            modalContainer.classList.remove('hidden');
+            modalContainer.style.display = 'flex';
+        }
+
+
+        // --- Inicialización ---
+        window.onload = window.initAuthAndData;
+    </script>
+</body>
+</html>
